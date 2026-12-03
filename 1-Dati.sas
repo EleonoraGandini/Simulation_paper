@@ -1,18 +1,8 @@
-libname mylib "E:\CESP-ONCOSTAT\E_GANDINI\Paper\dataset";
-libname libLog "E:\CESP-ONCOSTAT\E_GANDINI\Paper\dataset_log";
+libname mylib ;
+libname libLog ;
 
-options compress=yes;
-options nonotes nosource;
-proc printto log="E:\CESP-ONCOSTAT\E_GANDINI\Paper\log_sim.txt" new;
-run;
 
-/*proc datasets lib=mylib kill nolist;
-quit;
-
-proc datasets lib=work kill nolist;
-quit; */
-
-%let nrep = 1000; *1000;
+%let nrep = 1000; 
 %let seed = 12345;
 
 %macro create_clusters(scenario=, rep=, size_mult=1);
@@ -60,57 +50,7 @@ run;
 %create_clusters(scenario=2, rep=3);
 %create_clusters(scenario=3, rep=9);
 
-/*%create_clusters(scenario=4, rep=2, size_mult=1.5);*/
 
-/*
-proc print data=WORK.CLUSTERS_S4; run;
-proc sql;
-    select type, sum(size) as total_patients
-    from WORK.CLUSTERS_S4
-    group by type;
-quit;
-
-proc sort data=clusters_s1;
-    by size;
-run;
-
-proc sort data=clusters_s2;
-    by size;
-run;
-proc sort data=clusters_s3;
-    by size;
-run;
-
-proc sgplot data=clusters_s1;
-    vbar center / response=size
-                  fillattrs=(color=steelblue);
-    xaxis label="Center" integer discreteorder=data;
-    yaxis label="Number of patients";
-run;
-
-proc sgplot data=clusters_s2;
-    vbar center / response=size
-                  fillattrs=(color=steelblue);
-    xaxis label="Center" display=(novalues) discreteorder=data ;
-    yaxis label="Number of patients";
-run;
-
-proc sgplot data=clusters_s4;
-    vbar center / response=size
-                  fillattrs=(color=steelblue);
-    xaxis label="Center" display=(novalues) discreteorder=data;
-    yaxis label="Number of patients";
-run;
-
-
-
-proc sql;
-    select type, sum(size) as total_patients
-    from WORK.CLUSTERS_S4
-    group by type;
-quit;
-
-*/
 
 data p0_scenarios;
     input p0;
@@ -204,9 +144,8 @@ quit;
 	                    data sim_block(keep=rep center zij xij yij pij cluster_eff size n_rejections);
 							length rep center zij xij yij size 3;
 	                        set clusters_s&scenario;
-							/*ogni centro indipendente da tutti gli altri all'interno della stessa simulazione,*/
-	                        call streaminit(&seed. + (&rep. * 100000) + center);                         *The same for all the rep?;
-
+							
+	                        call streaminit(&seed. + (&rep. * 100000) + center);                       
 	                        /******** variables *********/
 	                        rep = &rep.;
 	                        true_rd = &true_rd.;
@@ -337,8 +276,8 @@ quit;
 	                    data sim_block(keep=rep center zij xij yij pij cluster_eff size);
 							length rep center zij xij yij size 3;
 	                        set clusters_s&scenario;
-							/*ogni centro indipendente da tutti gli altri all'interno della stessa simulazione,*/
-	                        call streaminit(&seed. + (&rep. * 100000) + center);                         *The same for all the rep?;
+							
+	                        call streaminit(&seed. + (&rep. * 100000) + center);                        
 
 	                        /******** variables *********/
 	                        rep = &rep.;
