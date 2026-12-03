@@ -1,193 +1,18 @@
 
-libname data "E:\CESP-ONCOSTAT\E_GANDINI\Paper\dataset";
+libname data ;
 
-libname mod "E:\CESP-ONCOSTAT\E_GANDINI\Paper\mod";
+libname mod ;
 
 %let nrep = 1000;
 
-options compress=yes;
-options nonotes nosource;
-proc printto log="E:\CESP-ONCOSTAT\E_GANDINI\Paper\log_models.txt" new;
-run;
-
-/*
-proc datasets lib=work kill nolist;
-quit;
-
-proc datasets lib=mod kill nolist;
-quit;
-
-data temp_single;
-    set data.set3;
-    where rep in (1,2,3);
-run;
 
 
-ods output GEEEmpPEst=parms_temp_single (where=(Parm in ("xij", "zij"))) 
-                   ConvergenceStatus=convstat_temp_single
-          GEEModPEst=parm_model(where=(Parm in ("xij"))) ;
-
-proc genmod data=temp_single;
-    by rep;
-    class center;
-    model yij(descending) = xij zij/ dist=binomial link=identity maxiter=50;
-    repeated subject=center / type=exch MODELSE;
-run; 
-
-
-
-proc print data=convstat_temp_single;
-run;
-proc print data=parms_temp_single;
-run;
-
-proc print data=parm_model;
-run;
-
-
-
-data parms_temp_single;
-            set parms_temp_single;
-            dataset_name = "set1";
-            drop Z ProbZ ;
-        run;
-
-        
-proc print data=parms_temp_single;
-run;
-
-
-data parm_model;
-            set parm_model;
-            dataset_name = "set1";
-            drop Z ProbZ ;
-        run;
-
-        
-proc print data=parm_model;
-run;
-
-
-data CI_empiric;
-            set parms_temp_single;
-            where Parm="xij";
-            LowerEmpiric=LowerCL;
-            UpperEmpiric=UpperCL;
-
-            keep rep dataset_name LowerEmpiric UpperEmpiric ; 
-        run;
-        
-proc print data=CI_empiric;
-run;
-
-data CI_Model;
-            set parm_model;
-            LowerModelBased=LowerCL;
-            UpperModelBased=UpperCL;
-            keep rep dataset_name LowerModelBased UpperModelBased ;
-        run;
-
-        
-proc print data=CI_Model;
-run;
-
-
-
-proc transpose data=parms_temp_single out=parms_wide_single(drop=_NAME_ _LABEL_) prefix=param_;
-    by dataset_name rep;
-    id Parm;
-    var Estimate;
-run;
-
-proc print data=parms_wide_single; run;
-
-proc transpose data=parms_temp_single out=se_wide_single(drop=_NAME_ _LABEL_) prefix=se_;
-    by dataset_name rep;
-    id Parm;
-    var Stderr;
-run;
-
-proc print data=se_wide_single; run;
-
-proc transpose data=parm_model out=se_wide_single_MB(drop=_NAME_ _LABEL_) prefix=se_MB_;
-    by dataset_name rep;
-    id Parm;
-    var Stderr;
-run;
-
-proc print data=se_wide_single_MB; run;
-
-
-data results_single;
-    merge parms_wide_single 
-          se_wide_single
-		  se_wide_single_MB
-          CI_Model
-          CI_empiric;
-    by dataset_name rep;
-    rd_estimate = param_xij;       
-    rd_se = se_xij; 
-    rd_se_MB = se_MB_xij;
-    zij_estimate = param_zij;
-    zij_se = se_zij; 
-    drop param_: se_:;
-run;
-
-
-        
-proc print data=results_single;
-run;
-
-
-data convstat_1;
-            set convstat_temp_single;
-            by rep;
-            retain all_converged;
-            
-        
-            if first.rep then all_converged = 1;
-            
-    
-            if Status ne 0 then all_converged = 0;
-            
-  
-            if last.rep then do;
-                converged = all_converged;
-                output;
-            end;
-            
-            keep rep converged;
-        run;
-
-
-data final_single;
-    merge results_single(in=a) convstat_1(in=b);
-    by rep;
-    
-    dataset_name = "set1";
-    if not (a and b) then converged = 0;
-    if converged=0 or abs(rd_estimate) > 1 then do;
-        converged = 0;
-        rd_estimate = .;
-        rd_se = .;
-   	    rd_se_MB = .;
-        zij_estimate = .;
-        zij_se = .; 
-    end;
-run;
-
-
-proc print data=final_single;
-run;
-
-*/
 
 
 /************************************************* GEE BINOMIAL IDENTITY LINK *******************************************************/
 
 %macro gee_binomial_identity;
 
-    /* Dataset per salvare i risultati */
     data mod.gee_binomial_results;
         length dataset_name $20;
         dataset_name = "";
@@ -215,11 +40,9 @@ run;
 		options nonotes nosource nosource2;
 
         ods select none;
-        ods output GEEEmpPEst=parms_&set_num.(where=(Parm in ("xij", "zij")))  /*GEEEmpPEst= tab stime param of GEE empiriche (robuste), 
-		                                                            where becouse ß (il Risk Difference)*/
+        ods output GEEEmpPEst=parms_&set_num.(where=(Parm in ("xij", "zij"))) 
                    ConvergenceStatus=convstat_&set_num. 
-				   GEEModPEst=parms_model_&set_num.(where=(Parm in ("xij"))); /*GEEModPEst= tab stime param of GEE model based */
-        
+				   GEEModPEst=parms_model_&set_num.(where=(Parm in ("xij"))); 
         proc genmod data=data.set&set_num.;
             by rep;                                       
             class center;
@@ -381,24 +204,12 @@ run;
 
 
 
-/* Quante repliche sono converge per dataset? 
-proc sql;
-    select dataset_name, 
-           count(*) as total_reps,
-           sum(converged) as n_converged,
-           calculated n_converged / calculated total_reps as pct_converged format=percent8.2
-    from mod.gee_binomial_results
-    group by dataset_name
-    order by calculated pct_converged;
-quit;
-*/
 
 
 
 /**********************************************GEE POISSON IDENTITY LINK**************************************************/
 
 %macro gee_poisson_identity;
-    /* Dataset per salvare i risultati */
     data mod.gee_poisson_results;
         length dataset_name $20;
         dataset_name = "";
@@ -425,8 +236,7 @@ quit;
 		options nonotes nosource nosource2;
 
         ods select none;
-        ods output GEEEmpPEst=parms_&set_num.(where=(Parm in ("xij", "zij")))  /*GEEEmpPEst= tab stime param of GEE empiriche (robuste), 
-		                                                            where becouse ß (il Risk Difference)*/
+        ods output GEEEmpPEst=parms_&set_num.(where=(Parm in ("xij", "zij"))) 
                    ConvergenceStatus=convstat_&set_num. 
 				   GEEModPEst=parms_model_&set_num.(where=(Parm in ("xij")));
         
@@ -540,7 +350,7 @@ quit;
             
             
             if first.rep then all_converged = 1;       
-            if Status ne 0 then all_converged = 0; /* all_converged=0 se ho avuto un probela e non e' converso */
+            if Status ne 0 then all_converged = 0;
             
           
             if last.rep then do;
@@ -738,101 +548,7 @@ quit;
 
 /************************************************ PROC FREQ *********************************************/
 
-/*
 
-data freq_ci_results;
-        length dataset_name $30 Type $30;
-        dataset_name = "";
-        rep = .;
-        Type = "";
-		rd_estimate = .;
-        LowerCL = .;
-        UpperCL = .;
-        converged = .;
-        stop;
-    run;
-
-data temp_single;
-    set data.set48;
-    where rep in (3);
-run;
-
-proc format;
-    value xij_desc
-        1 = '1'
-        0 = '2'; 
-run;
-
-        ods output PdiffCLs = riskdiff_ci
-                   RiskDiffCol2 = riskdiff_se;
-proc freq data=temp_single ORDER=FORMATTED;
-    by rep;
-    format xij xij_desc.;
-            tables xij * yij / riskdiff(column=2 CL=(WALD MN WILSON FM));
-run;
-
-proc freq data=temp_single;
-    by rep;
-            tables xij * yij / riskdiff(CL=(WALD MN WILSON FM));
-run;
-
-proc print data=riskdiff_ci;run;
-proc print data=riskdiff_se;run;
-
- data output_ds;
-        length dataset_name $30 Type $20;
-        set riskdiff_ci;
-         rd_estimate=RiskDifference;
-         drop Table Column RiskDifference;		
-dataset_name = "set1";
-    run;
-proc print data=output_ds;run;
-
-data riskdiff_se_only;
-    set riskdiff_se;
-    where Row = "Difference";
-    keep rep ASE;
-    rename ASE = rd_se;
-run;
-proc print data=riskdiff_se_only;run;
-
-data all_reps;
-            length dataset_name $20;
-            dataset_name = "set1";
-            do rep = 1 to 3;
-                output;
-            end;
-            keep dataset_name rep;
-        run;
-proc print data=all_reps;run;
-
-        data results_1;
-            merge all_reps(in=all)
-                  output_ds(in=a)
-				  riskdiff_se_only(in=b);
-            by rep dataset_name;
-            
-            if not a then do;
-                Type = "";
-				rd_estimate = .;
-                rd_se_
-		        LowerCL = .;
-		        UpperCL = .;
-            end;
-         if a then converged = 1;
-            else converged = 0;
-        run;
-proc print data=results_1;run;
-        data freq_ci_results;
-            set results_1;
-        run;
-        
-proc append base=freq_ci_results data=results_1 force;
-        run;
-proc print data=freq_ci_results;run;
-
-
-*/
 
 %macro calculate_freq_ci;
  	proc format;
@@ -930,279 +646,6 @@ proc print data=freq_ci_results;run;
 
 %mend calculate_freq_ci;
 
-%calculate_freq_ci;
-
-
-
-/*
-proc datasets lib=work kill nolist;
-quit;
-
-proc datasets lib=modlog kill nolist;
-quit;
-*/
-
-
-/*
-data temp_single;
-    set datalog.log_set1;
-    where rep in (1, 2, 3);
-run;
-
-ods output 
-    GEEEmpPEst = parms_temp_single      
-    ConvergenceStatus = convstat_temp_single
-    GEENCov=Cov_model
-    GEERCov=Cov_empiric;        
-    
-proc genmod data=temp_single descending;
-    by rep;
-    class center;
-    model yij = xij zij/ dist=binomial link=logit maxiter=50;
-    repeated subject=center / type=exch MCOVB ECOVB;
-run; 
-
-proc print data=convstat_temp_single;
-run;
-
-proc print data=parms_temp_single;
-run;
-
-proc print data=Cov_model;
-run;
-
-proc print data=Cov_empiric;
-run;
-
-data parms_temp_single;
-            set parms_temp_single;
-            dataset_name = "set1";
-            keep dataset_name rep Parm Estimate StdErr;
-        run;
-
-
-proc print data=parms_temp_single;run;
-
-proc transpose data=parms_temp_single out=parms_wide_single(drop=_NAME_) prefix=param_;
-    by dataset_name rep;
-    id Parm;
-    var Estimate;
-run;
-
-proc print data=parms_wide_single;run;
-
-
-        data all_reps;
-            length dataset_name $20;
-            dataset_name = "set1";
-            do rep = 1 to 3;
-                output;
-            end;
-            keep dataset_name rep;
-        run;
-
-
-data cov_robust;
-            set Cov_empiric;
-            by rep;
-            retain  var_alfa_r var_beta_r var_gamma_r cov_alfa_beta_r cov_alfa_gamma_r cov_beta_gamma_r;
-
-            
-		    if RowName='Prm1' then do;  
-		        var_alfa_r = Prm1;
-		        cov_alfa_beta_r = Prm2;
-		        cov_alfa_gamma_r = Prm3;
-		    end;
-
-		    if RowName='Prm2' then do; 
-		        var_beta_r = Prm2;
-		        cov_beta_gamma_r = Prm3;
-		    end;
-
-		    if RowName='Prm3' then do;  
-		        var_gamma_r = Prm3;
-		    end;
-
-            if last.rep then output;
-            keep rep var_alfa_r var_beta_r var_gamma_r cov_alfa_beta_r cov_alfa_gamma_r cov_beta_gamma_r;
-
-        run;
-
-proc print data=cov_robust;run;
-
-data cov_naive;
-            set Cov_model;
-            by rep;
-            retain  var_alfa_n var_beta_n var_gamma_n cov_alfa_beta_n cov_alfa_gamma_n cov_beta_gamma_n;
-
-            
-		    if RowName='Prm1' then do;  
-		        var_alfa_n = Prm1;
-		        cov_alfa_beta_n = Prm2;
-		        cov_alfa_gamma_n = Prm3;
-		    end;
-
-		    if RowName='Prm2' then do; 
-		        var_beta_n = Prm2;
-		        cov_beta_gamma_n = Prm3;
-		    end;
-
-		    if RowName='Prm3' then do;  
-		        var_gamma_n = Prm3;
-		    end;
-
-            if last.rep then output;
-            keep rep var_alfa_n var_beta_n var_gamma_n cov_alfa_beta_n cov_alfa_gamma_n cov_beta_gamma_n;
-
-        run;
-
-proc print data=cov_naive;run;
-
-data predictions_single;
-    merge temp_single(in=a) 
-          parms_wide_single(in=b)
-          cov_robust(in=c) cov_naive(in=d) ;
-    by rep;
-    if a and b and c and d;
-    
-    linear_pred_1 = param_Intercept + param_xij*1 + param_zij*zij;
-    pi_hat_1 = exp(linear_pred_1)/(1+exp(linear_pred_1));
-    
-    linear_pred_0 = param_Intercept + param_xij*0 + param_zij*zij;
-    pi_hat_0 = exp(linear_pred_0)/(1+exp(linear_pred_0));
-    
-    rd_i = pi_hat_1 - pi_hat_0;
-    
-    grad_alfa = pi_hat_1*(1-pi_hat_1) - pi_hat_0*(1-pi_hat_0);
-    grad_beta = pi_hat_1*(1-pi_hat_1);
-    grad_gamma = (pi_hat_1*(1-pi_hat_1) - pi_hat_0*(1-pi_hat_0)) * zij;
-run;
-
-proc print data=predictions_single(obs=20);
-run;
-
-proc means data=predictions_single noprint;
-    by rep;
-    var rd_i grad_alfa grad_beta grad_gamma;
-            output out=avg_rd_single
-                   mean(rd_i)=rd_estim 
-                   mean(grad_alfa)=g_alfa 
-                   mean(grad_beta)=g_beta
-                   mean(grad_gamma)=g_gamma
-                   n=n_obs;
-
-run;
-
-proc print data=avg_rd_single ;
-run;
-
- data avg_rd;
-            merge avg_rd_single
-                  cov_robust cov_naive;
-            by rep;
-            
-            var_rd_robust = 
-                g_alfa**2 * var_alfa_r +
-                g_beta**2 * var_beta_r +
-                g_gamma**2 * var_gamma_r +
-                
-                2*g_alfa*g_beta * cov_alfa_beta_r +
-                2*g_alfa*g_gamma * cov_alfa_gamma_r +
-                2*g_beta*g_gamma * cov_beta_gamma_r;
-            
-            se_rd_robust = sqrt(var_rd_robust);
-            
-            var_rd_naive = 
-                g_alfa**2 * var_alfa_n +
-                g_beta**2 * var_beta_n +
-                g_gamma**2 * var_gamma_n +
-                
-                2*g_alfa*g_beta * cov_alfa_beta_n +
-                2*g_alfa*g_gamma * cov_alfa_gamma_n +
-                2*g_beta*g_gamma * cov_beta_gamma_n;
-            
-            se_rd_naive = sqrt(var_rd_naive);
-            
-            keep rep rd_estim se_rd_robust se_rd_naive n_obs;
-        run;
-proc print data=avg_rd ;
-run;
-
-proc print data=parms_wide_single ;
-run;
-
-data results_single;
-    merge all_reps(in=all) parms_wide_single(in=a)
-          avg_rd(in=b) ;
-    by rep;
-    if not (a and b) then do;
-                param_Intercept = .;
-                param_xij = .;
-                param_zij = .;
-                se_rd_robust = .;
-                se_rd_naive = .;
-                rd_estim = .;
-            end;
-
-    
-    Intercept_estimate = param_Intercept;
-    rd_estimate= rd_estim;
-    zij_estimate = param_zij;
-    logOR_estimate = param_xij; 
-    rd_se_robust = se_rd_robust;
-    rd_se_naive = se_rd_naive; 
-
-    LowerCL_robust = rd_estimate - 1.96 * rd_se_robust;
-    UpperCL_robust = rd_estimate + 1.96 * rd_se_robust;
-
-    LowerCL_naive = rd_estimate - 1.96 * rd_se_naive;
-    UpperCL_naive = rd_estimate + 1.96 * rd_se_naive;
-    
-    drop param_: se_: _TYPE_ _FREQ_ n_obs dataset_name rd_estim;
-run;
-
-proc print data=results_single; run;
-
-data convstat_single;
-    set convstat_temp_single;
-    by rep;
-    retain all_converged;
-    
-    if first.rep then all_converged = 1;
-    if Status ne 0 then all_converged = 0;
-    
-    if last.rep then do;
-        converged = all_converged;
-        output;
-    end;
-    
-    keep rep converged;
-run;
-
-proc print data=convstat_single;
-run;
-
-data final_single;
-    merge results_single(in=a) convstat_single(in=b);
-    by rep;
-    
-    dataset_name = "set1";
-    if not (a and b) then converged = 0;
-    if converged=0 or abs(rd_estimate) > 1 then do;
-        converged = 0;
-        Intercept_estimate =.;
-        rd_estimate = .;
-        zij_estimate = .;
-        logOR_estimate = .;
-        rd_se_robust = .;
-        rd_se_naive = .;
-    end;
-run;
-
-proc print data=final_single;
-run;
-
-*/
 
 /************************************************* GEE LOGIT LINK *******************************************************/
 
@@ -1501,377 +944,11 @@ run;
 
 %gee_logit_link;
 
-/*
-proc print data=modlog.gee_logit_results;
-    where rep =922 ;
-run;
 
-
-
-proc freq data=modlog.gee_logit_results;
-    tables dataset_name*converged / nocum nopercent;
-    title "Convergenza per dataset";
-run;
- */
 
 
 
 /****************************GLMM LOGIT LINK - Random Effects Logistic Model****************************************/
-
-
-/*
-libname datalog "dataset_log";
-libname modlog "mod";
-
-%let nrep = 1000;
-
-proc datasets lib=work kill nolist;
-quit;
-
-proc contents data=data.log_set1;
-run;
-
-
-data temp_log;
-    set data.set1;
-    where rep in (1,2,3);
-run;
-
-
-ods output ParameterEstimates=parms_log
-                   ConvergenceStatus=convstat_log
-                   CovB=cov_robust_log
-                   CovBModelBased = cov_naive_log
-                   CovParms=covparms_log;
-        
-        proc glimmix data=temp_log method=laplace empirical;
-            by rep;
-            class center;
-            model yij(descending) = xij zij/ dist=binary link=logit solution covb(details);
-            random intercept / subject=center ;
-            nloptions maxiter=50;
-        run;
-       
-
-
-
-proc print data=convstat_log; run;
-proc print data=parms_log; run;
-
-proc print data=cov_robust_log; run;
-
-
-proc print data=cov_naive_log; run;
-proc print data=covparms_log; run;
-
-
-
-
-data fixef_log;
-            set parms_log;
-            dataset_name = "log_set1";
-            keep dataset_name rep Effect Estimate;
-        run;
-proc print data=fixef_log;
-run;
-
-proc transpose data=fixef_log out=parms_wide_log(drop=_NAME_) prefix=param_;
-    by dataset_name rep;
-    id Effect;
-    var Estimate;
-run;
-
-proc print data=parms_wide_log; run;
-
-
-data ranef_log;
-            set covparms_log;
-            dataset_name = "log_set1";
-            sigma2_c_estimate = Estimate;
-            keep dataset_name rep sigma2_c_estimate;
-        run;
-
-proc print data=ranef_log;
-run;
-
-
-
-        data all_reps;
-            length dataset_name $20;
-            dataset_name = "set1";
-            do rep = 1 to 3;
-                output;
-            end;
-            keep dataset_name rep;
-        run;
-
-
-data cov_robust;
-            set cov_robust_log;
-            by rep;
-            retain  var_alfa_r var_beta_r var_gamma_r cov_alfa_beta_r cov_alfa_gamma_r cov_beta_gamma_r;
-
-            
-		    if Effect='Intercept' then do;  
-		        var_alfa_r = Col1;
-		        cov_alfa_beta_r = Col2;
-		        cov_alfa_gamma_r = Col3;
-		    end;
-
-		    if Effect='xij' then do; 
-		        var_beta_r = Col2;
-		        cov_beta_gamma_r = Col3;
-		    end;
-
-		    if Effect='zij' then do;  
-		        var_gamma_r = Col3;
-		    end;
-
-            if last.rep then output;
-            keep rep var_alfa_r var_beta_r var_gamma_r cov_alfa_beta_r cov_alfa_gamma_r cov_beta_gamma_r;
-
-        run;
-
-proc print data=cov_robust;run;
-
-data cov_naive;
-            set cov_naive_log;
-            by rep;
-            retain  var_alfa_n var_beta_n var_gamma_n cov_alfa_beta_n cov_alfa_gamma_n cov_beta_gamma_n;
-
-            
-		    if Effect='Intercept' then do;  
-		        var_alfa_n = Col1;
-		        cov_alfa_beta_n = Col2;
-		        cov_alfa_gamma_n = Col3;
-		    end;
-
-		    if Effect='xij' then do; 
-		        var_beta_n = Col2;
-		        cov_beta_gamma_n = Col3;
-		    end;
-
-		    if Effect='zij' then do;  
-		        var_gamma_n= Col3;
-		    end;
-
-            if last.rep then output;
-            keep rep var_alfa_n var_beta_n var_gamma_n cov_alfa_beta_n cov_alfa_gamma_n cov_beta_gamma_n;
-
-        run;
-
-proc print data=cov_naive;run;
-
-
-proc sort data=temp_log out=sorted_temp_log;
-    by rep center;
-run;
-
-proc print data=sorted_temp_log;
-run;
-
-data data_with_params_log;
-    merge sorted_temp_log(in=a)
-          parms_wide_log(in=b)
-          ranef_log(in=c) cov_robust(in=d) cov_naive(in=e);
-    by rep;
-    if a; 
-run;
-proc print data=data_with_params_log;
-run;
-
-data avg_rd_log;
-    set data_with_params_log;
-    by rep center;
-
-    array u_center[3] _temporary_;
-    array sum_diff[3] _temporary_;
-    array n_subj[3] _temporary_;
-
-    array grad_alpha[3] _temporary_;
-    array grad_beta[3]  _temporary_;
-    array grad_gamma[3] _temporary_;
-
-    if first.rep then do;
-        call streaminit(12345 + rep);
-
-        do s = 1 to 3;
-            sum_diff[s] = 0;
-            n_subj[s] = 0;
-
-            grad_alpha[s] = 0;
-            grad_beta[s]  = 0;
-            grad_gamma[s] = 0;
-        end;
-    end;
-
-    if first.center then do;
-        do s = 1 to 3;
-            u_center[s] = rand("Normal", 0, sqrt(sigma2_c_estimate));
-        end;
-    end;
-
-    do s = 1 to 3;
-
-        eta1 = param_Intercept + param_xij + param_zij*zij + u_center[s];
-        p1   = exp(eta1) / (1 + exp(eta1));
-
-        eta0 = param_Intercept + param_zij*zij + u_center[s];
-        p0   = exp(eta0) / (1 + exp(eta0));
-
-        diff = p1 - p0;
-        sum_diff[s] + diff;
-        n_subj[s] + 1;
-
-        grad_alpha[s] + (p1*(1-p1) - p0*(1-p0));
-
-        grad_beta[s]  + (p1*(1-p1) * param_xij);
-
-        grad_gamma[s] + ((p1*(1-p1) - p0*(1-p0)) * zij);
-
-    end;
-
-    if last.rep then do;
-
-        sum_rd = 0;
-        gradA = 0;
-        gradB = 0;
-        gradG = 0;
-
-        do s = 1 to 3;
-
-            rd_sim = sum_diff[s] / n_subj[s];
-            sum_rd + rd_sim;
-
-            gradA + grad_alpha[s] / n_subj[s];
-            gradB + grad_beta[s]  / n_subj[s];
-            gradG + grad_gamma[s] / n_subj[s];
-        end;
-
-        rd_estimate     = sum_rd / 3;
-        grad_alpha_mean = gradA / 3;
-        grad_beta_mean  = gradB / 3;
-        grad_gamma_mean = gradG / 3;
-
-        output;
-    end;
- keep rep rd_estimate grad_alpha_mean grad_beta_mean grad_gamma_mean;
-run;
-
-
-proc print data=avg_rd_log;
-run; 
-
-
- data avg_rd;
-            merge avg_rd_log
-                  cov_robust cov_naive;
-            by rep;
-            
-            var_rd_robust = 
-                grad_alpha_mean**2 * var_alfa_r +
-                grad_beta_mean**2 * var_beta_r +
-                grad_gamma_mean**2 * var_gamma_r +
-                
-                2*grad_alpha_mean*grad_beta_mean * cov_alfa_beta_r +
-                2*grad_alpha_mean*grad_gamma_mean * cov_alfa_gamma_r +
-                2*grad_beta_mean*grad_gamma_mean * cov_beta_gamma_r;
-            
-            se_rd_robust = sqrt(var_rd_robust);
-            
-            var_rd_naive = 
-                grad_alpha_mean**2 * var_alfa_n +
-                grad_beta_mean**2 * var_beta_n +
-                grad_gamma_mean**2 * var_gamma_n +
-                
-                2*grad_alpha_mean*grad_beta_mean * cov_alfa_beta_n +
-                2*grad_alpha_mean*grad_gamma_mean * cov_alfa_gamma_n +
-                2*grad_beta_mean*grad_gamma_mean * cov_beta_gamma_n;
-            
-            se_rd_naive = sqrt(var_rd_naive);
-            
-            keep rep rd_estimate se_rd_robust se_rd_naive;
-        run;
-proc print data=avg_rd ;
-run;
-
-
-proc print data=parms_wide_log ;
-run;
-
-proc print data=avg_rd ;
-run;
-proc print data=ranef_log ;
-run;
-
-
-data results_final_log;
-    merge all_reps(in=all) parms_wide_log(in=a)
-          avg_rd(in=b) ranef_log(in=c);
-    by rep;
-    if not (a and b) then do;
-                param_Intercept = .;
-                param_xij = .;
-                param_zij = .;
-                se_rd_robust = .;
-                se_rd_naive = .;
-                rd_estimate = .;
-                sigma2_c_estimate=.;
-            end;
-
-    
-    Intercept_estimate = param_Intercept;
-    zij_estimate = param_zij;
-    logOR_estimate = param_xij; 
-    rd_se_robust = se_rd_robust;
-    rd_se_naive = se_rd_naive; 
-
-    LowerCL_robust = rd_estimate - 1.96 * rd_se_robust;
-    UpperCL_robust = rd_estimate + 1.96 * rd_se_robust;
-
-    LowerCL_naive = rd_estimate - 1.96 * rd_se_naive;
-    UpperCL_naive = rd_estimate + 1.96 * rd_se_naive;
-    
-    drop param_: se_: ;
-run;
-
-proc print data=results_final_log; run;
-
-
-data conv_log;
-    set convstat_log;
-    converged = (Status=0);
-    keep rep converged;
-run;
-
-proc print data=conv_log; run;
-   
-data final_log;
-    merge results_final_log(in=b)
-          conv_log(in=c);
-    by rep;
-
-    if not c or converged=0 or abs(rd_estimate)>1 or sigma2_c_estimate<=0 then do;
-        converged = 0;
-        Intercept_estimate = .;
-	    rd_se_robust = .;
-	    rd_se_naive = .;
-
-        rd_estimate = .;
-	    zij_estimate = .;
-	    logOR_estimate = .;
-        sigma2_c_estimate =.;
-        LowerCL_robust =.;
-        UpperCL_robust =.;
-        LowerCL_naive =.;
-        UpperCL_naive =.;
-         
-    end;
-run;
-
-
-proc print data=final_log; run;
-*/
 
 
 %macro glmm_logit_link;
@@ -2035,9 +1112,7 @@ proc print data=final_log; run;
             array grad_beta[1000]  _temporary_;
             array grad_gamma[1000] _temporary_;
             
-			/*For the first rep (overro ogni volte che iniziamo a mostrargli un nuovo dataset, dato che in ogni rep ci 
-			sono 380 obs)  reset all accumulators for the 1000 scenarios. Quinsi generiamo dei vettori che hanno
-			1000 obs e a cui gli passeremo ogni soggetto del dataset, quindi questi vettori verranno aggiornati 380 volte*/
+
             if first.rep then do; 
                 call streaminit(12345 + rep); /*different seed for each rep*/
                 
@@ -2076,9 +1151,7 @@ proc print data=final_log; run;
                 grad_gamma[s] = grad_gamma[s] + ((p1*(1-p1) - p0*(1-p0)) * zij);
             end;
 
-           /*Arrivati qui abbiamo i 6 diversi vettori temporanei che hanno passato ogni soggwtto della replica 
-			e che hanno accumulato le informazioni. Ogni vettore e lungo 1000 per ogni diverso scenario.
-			Quello che facciamo ora e sostanzialemnte fare una media di tutti i valori dei vettori temporanei*/
+
             if last.rep then do;
                 sum_rd = 0;
                 gradA = 0;
@@ -2086,9 +1159,7 @@ proc print data=final_log; run;
                 gradG = 0;
 
                 do s = 1 to 1000;
-                    rd_sim = sum_diff[s] / n_subj[s]; /*prende mano a mano tutti i valori del vettore e si sovrascrive ogni volta*/
-
-					 /*somma mano a mano tutti i valori della rd, quindi si aggiorna tenendo conto dei valori prima*/
+                    rd_sim = sum_diff[s] / n_subj[s]; 
                     sum_rd = sum_rd + rd_sim;             
                     gradA = gradA + grad_alpha[s] / n_subj[s];
                     gradB = gradB + grad_beta[s]  / n_subj[s];
@@ -2106,7 +1177,7 @@ proc print data=final_log; run;
             keep dataset_name rep rd_estimate grad_alpha_mean grad_beta_mean grad_gamma_mean;
         run;
 
-        /*take the averaged gradient and rd_estimates to calculate the variance with deltha methos*/
+
         data avg_rd_log_&set_num.;
             merge avg_rd_&set_num.
                   cov_robust_delta&set_num. cov_naive_delta&set_num.;
@@ -2180,7 +1251,7 @@ proc print data=final_log; run;
             keep rep converged;
         run;
 
-        /* Merge finale dei risultati con flag di convergenza e controllo validità */
+        /* Merge finale dei risultati con flag di convergenza e controllo validitÃ  */
         data final_&set_num.;
             merge results_final_&set_num.(in=a)
                   conv_&set_num.(in=b);
