@@ -1,15 +1,10 @@
-libname data "E:\CESP-ONCOSTAT\E_GANDINI\Paper\dataset";
-libname data_log "E:\CESP-ONCOSTAT\E_GANDINI\Paper\dataset_log";
+libname data;
+libname data_log;
 
-libname metr "E:\CESP-ONCOSTAT\E_GANDINI\Paper\metrics";
-
-
-proc printto log="E:\CESP-ONCOSTAT\E_GANDINI\Paper\check_data.txt" new;
-run;
+libname metr;
 
 
-%put %sysfunc(pathname(work));
-/* ------------------------------- CALCOLO ACHIVED VALUES - DATA GANARATING MECHANISM ----------------------*/
+/* -------------------------------  ACHIVED VALUES - DATA GANARATING MECHANISM ----------------------*/
 
 
 %macro achieved(lib=, prefix= , out=, mapping=);
